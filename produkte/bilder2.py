@@ -5,7 +5,8 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon as MPoly
 from PIL import Image
 from manifold3d import Manifold
-from shapely.geometry import Polygon, MultiPolygon
+from shapely.geometry import Polygon, MultiPolygon, Point
+from shapely.ops import unary_union
 import ankommen2 as A
 from pruefe_ankommen2 import laden
 from vorschau import render
@@ -23,7 +24,8 @@ def zuschneiden(datei, pad=0.05, bg=(243, 242, 238)):
     im.crop((max(xs.min()-p, 0), max(ys.min()-p, 0), min(xs.max()+p, im.width), min(ys.max()+p, im.height))).save(datei)
 
 T = {n: laden(n) for n in ["leiste", "kleiderhaken", "doppelhaken", "schluessel_punkt", "schluessel_bogen",
-                           "schluessel_clip", "ablage", "postfach", "handyfach", "buegel"]}
+                           "schluessel_clip", "ablage", "postfach", "handyfach", "buegel",
+                           "endkappe", "stift"]}
 
 def setze(name, raster_pos, x_leiste, z_leiste):
     return T[name].translate((x_leiste + 0.5 + A.RASTER*raster_pos, 0, z_leiste))
@@ -38,8 +40,11 @@ def wand():
     # Blick von vorn: großes x erscheint links
     oben = [("kleiderhaken", 44, ORANGE), ("kleiderhaken", 40, ORANGE), ("doppelhaken", 36, ORANGE),
             ("buegel", 29, GRAPHIT), ("ablage", 4, ORANGE)]
-    unten = [("postfach", 27, ORANGE), ("schluessel_punkt", 23, ORANGE), ("schluessel_punkt", 21, ORANGE),
-             ("schluessel_bogen", 19, GRAPHIT), ("schluessel_clip", 16, ORANGE), ("handyfach", 3, GRAPHIT)]
+    unten = [("postfach", 24, ORANGE), ("schluessel_punkt", 21, ORANGE), ("schluessel_punkt", 19, ORANGE),
+             ("schluessel_bogen", 17, GRAPHIT), ("schluessel_clip", 14, ORANGE), ("handyfach", 3, GRAPHIT)]
+    for z in (0, -190):
+        obj.append((T["endkappe"].translate((0, 0, z)), GRAPHIT))
+        obj.append((T["endkappe"].mirror((1, 0, 0)).translate((480, 0, z)), GRAPHIT))
     for n, k, c in oben: obj.append((setze(n, k, 0, 0), c))
     for n, k, c in unten: obj.append((setze(n, k, 0, -190), c))
     render(obj, f"{OUT}/wand.png", elev=12, azim=70, groesse=(2000, 1400), rand=0.03)
@@ -57,6 +62,7 @@ def schluessel_reihe():
 # ---------- 2. Einzelteile ----------
 def einzel():
     for n, m in T.items():
+        if n == "stift": continue
         c = GRAPHIT if n == "leiste" else ORANGE
         stueck = m if n != "leiste" else m ^ Manifold.cube((80, 40, 100)).translate((0, -5, -30))
         az = 64 if n != "leiste" else 50
@@ -102,6 +108,15 @@ def schnitt_raster():
     ax.text(23.5, 1.6, "Rücken der Leiste, an der Wand verschraubt", fontsize=15, color="white", va="center")
     fig.savefig(f"{OUT}/schnitt_raster.png", bbox_inches="tight", facecolor=KALK); plt.close(fig)
 
+def stoss():
+    """Leistenstoß auseinandergezogen: Endkappe – Leiste – Stift – Leiste (kurze Leisten mit Stiftlöchern)."""
+    L = A.leiste(60)
+    st = T["stift"].transform([[0, 0, 1, 0], [0, 1, 0, 0], [-1, 0, 0, 0]]).translate((60 + 6, A.STIFT_YZ[0], A.STIFT_YZ[1] - 0.15))
+    k = T["endkappe"].translate((-22, 0, 0))
+    render([(L, GRAPHIT), (L.translate((90, 0, 0)), GRAPHIT), (st, ORANGE), (k, ORANGE)],
+           f"{OUT}/stoss.png", elev=20, azim=35, groesse=(1600, 1000), rand=0.05)
+    zuschneiden(f"{OUT}/stoss.png")
+
 def schnitt_seite():
     """Seitenschnitt durch eine Rippe (x = 45): Zunge, Nut, Lippe, Rippe, Platte."""
     L = T["leiste"]; k = T["kleiderhaken"].translate((40.5, 0, 0))
@@ -128,6 +143,19 @@ def profile():
                                     ((52, 35.4), "Auflage R ≈ 6:\nkein Knick im Aufhänger", (56, -10)),
                                     ((61.8, 52), "Knauf R 5,6", (70, 58))],
                 (0, 80), (-14, 62), "profil_kleiderhaken")
+    # Bogen v2 (Umriss) gegen v3 (gefüllt)
+    _, p3 = A.schluessel_bogen()
+    alt = unary_union([A.strich([(22, 24), (34, 20), (46, 22), (52, 30), (52.5, 39)], [3.8, 3.2, 3.0, 3.0, 2.8], glatt=False),
+                       Point(52, 41.5).buffer(3.8, 64)])
+    def v2(ax):
+        ax.plot(*np.asarray(alt.exterior.coords).T, ls="--", color=INK, lw=1.2)
+        ax.annotate("v2: 6 mm, Polygonzug", (46, 18.6), (40, 4), fontsize=15, color=INK, ha="center",
+                    arrowprops=dict(arrowstyle="-", color=INK, lw=0.8))
+        ax.annotate("v3: 8 mm im Bogen,\nKreisbogen R 10", (47.3, 25.2), (66, 34), fontsize=15, color=INK, ha="left",
+                    arrowprops=dict(arrowstyle="-", color=INK, lw=0.8))
+        ax.annotate("Kugel R 4,7", (49, 44.7), (62, 52), fontsize=15, color=INK, ha="left",
+                    arrowprops=dict(arrowstyle="-", color=INK, lw=0.8))
+    profil_bild("bogen", p3, [], (0, 90), (-2, 60), "profil_bogen", v2)
     (m, p), haken, riegel = A.schluessel_clip()
     def spalt(ax):
         ax.annotate("Riegel 1,4 mm\nfedert nach innen", (34, 44.6), (22, 58), fontsize=15, color=INK, ha="center",
@@ -146,3 +174,4 @@ if __name__ == "__main__":
     if "einzel" in was: einzel()
     if "wand" in was: wand()
     if "reihe" in was or not sys.argv[1:]: schluessel_reihe()
+    if "stoss" in was or not sys.argv[1:]: stoss()

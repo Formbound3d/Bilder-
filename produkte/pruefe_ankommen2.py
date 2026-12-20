@@ -14,7 +14,10 @@ os.makedirs(GEB, exist_ok=True)
 BAU = {"leiste": lambda: (A.leiste(), None), "kleiderhaken": A.kleiderhaken, "doppelhaken": A.doppelhaken,
        "schluessel_punkt": A.schluessel_punkt, "schluessel_bogen": A.schluessel_bogen,
        "schluessel_clip": lambda: A.schluessel_clip()[0], "ablage": A.ablage, "postfach": A.postfach,
-       "handyfach": A.handyfach, "buegel": A.buegel}
+       "handyfach": A.handyfach, "buegel": A.buegel,
+       "endkappe": lambda: (A.endkappe(), None), "stift": lambda: (A.stift(), None)}
+STEHEND_TEILE = ("leiste", "stift")
+ZUBEHOER = ("endkappe", "stift")
 
 def speichern(name, m):
     t = m.to_mesh()
@@ -37,7 +40,7 @@ if __name__ == "__main__":
     teile = {n: laden(n) for n in BAU}
     ergebnis = {}
     for n, m in teile.items():
-        pose = STEHEND if n == "leiste" else SEITE
+        pose = STEHEND if n in STEHEND_TEILE else SEITE
         r, t = pruefe(n, m.transform(pose))
         to_trimesh(m.transform(pose)).export(f"{OUT}/ankommen_{n}.stl")
         ergebnis[n] = r
@@ -47,7 +50,7 @@ if __name__ == "__main__":
     L = teile["leiste"]
     mont = {}
     for n, m in teile.items():
-        if n == "leiste": continue
+        if n == "leiste" or n in ZUBEHOER: continue
         b = m.bounding_box(); w = b[3] - b[0]
         x0 = 0.5 + A.RASTER*((A.L_LEISTE - w)//2//A.RASTER)
         mm = m.translate((x0, 0, 0))
@@ -64,4 +67,20 @@ if __name__ == "__main__":
                        seitlich_geschoben_ueberlappung_mm3=vorn)
         print(n, mont[n])
     ergebnis["montage"] = mont
+    # ---- Stoß Leiste/Leiste mit Stift, Endkappen ----
+    K = teile["endkappe"]
+    st = teile["stift"].transform([[0, 0, 1, 0], [0, 1, 0, 0], [-1, 0, 0, 0]])
+    st = st.translate((A.L_LEISTE - 8.5, A.STIFT_YZ[0], A.STIFT_YZ[1] - 0.15))
+    L2 = L.translate((A.L_LEISTE, 0, 0))
+    kr = K.mirror((1, 0, 0)).translate((2*A.L_LEISTE, 0, 0))
+    stoss = dict(stift_in_leiste1=round((L ^ st).volume(), 3), stift_in_leiste2=round((L2 ^ st).volume(), 3),
+                 kappe_links=round((L ^ K).volume(), 3), kappe_rechts=round((L2 ^ kr).volume(), 3),
+                 rippenteilung_ueber_stoss_mm=10.0,
+                 modul_ueber_stoss_frei=round(((L + L2) ^ teile["kleiderhaken"].translate((A.L_LEISTE - 9.5, 0, 0))).volume(), 3))
+    # Modul über den Stoß von vorn einsetzen (x0 = 230,5)
+    mm = teile["kleiderhaken"].translate((A.L_LEISTE - 9.5, 0, 0))
+    weg = [(0, y, 30) for y in np.arange(30, -0.01, -1)] + [(0, 0, dz) for dz in np.arange(30, -0.01, -1)]
+    stoss["kollision_ueber_stoss"] = [q for q in weg if ((L + L2) ^ mm.translate(q)).volume() > 1e-3]
+    print("stoss", stoss)
+    ergebnis["stoss"] = stoss
     json.dump(ergebnis, open(f"{OUT}/pruefung.json", "w"), ensure_ascii=False, indent=1)

@@ -1,4 +1,4 @@
-"""Wandsystem „Ankommen“ v2 – ausgearbeitet (Maße in mm).
+"""Wandsystem „Ankommen“ v3 – ausgearbeitet und selbst geprüft (Maße in mm).
 Koordinaten im Gebrauch: x = entlang der Wand, y = von der Wand weg, z = nach oben.
 Neu gegenüber v1:
  - Raster 10 mm: senkrechte Rastrippen auf der Lippe, passende V-Nuten in der Modulplatte
@@ -14,8 +14,9 @@ from shapely.ops import unary_union
 RASTER = 10.0
 L_LEISTE = 240
 RUECKEN_Y = 4; NUT_Y = (4, 12); LIPPE_Y = (12, 18); BODEN_Z = (14, 18)
-LIPPE_OBEN = 42; RUECKEN_OBEN = 48; RUECKEN_UNTEN = -20
-SCHRAUBE_Z = -10; SCHRAUBE_D = 4.5; SENK_D = 9.0
+LIPPE_OBEN = 42; RUECKEN_OBEN = 60; RUECKEN_UNTEN = -6
+# Schrauben oben: Hebel zur Kippkante unten 60 mm statt 10 mm -> Schraubenzug ≈ 0,8 × Last statt 4,5 ×
+SCHRAUBE_Z = 54; SCHRAUBE_D = 4.5; SENK_D = 9.0
 ZUNGE_Y = (5, 11); ZUNGE_UNTEN = 19
 BRUECKE_Z = (46, 52)
 PLATTE_Y = (19, 24)
@@ -24,8 +25,40 @@ RIPPE_H = 2.8; RIPPE_SPITZE = 0.3
 NUT_LUFT = 0.4
 
 # ---------------- 2D-Werkzeuge (shapely, Koordinaten y,z) ----------------
-def strich(punkte, radien, n=48):
-    """Verjüngter Strich: Hülle aufeinanderfolgender Kreise."""
+def glaetten(punkte, radien, runden=4):
+    """Chaikin-Eckenschnitt: aus dem Kontrollpolygon wird eine knickfreie Kurve, Endpunkte bleiben."""
+    P = np.asarray(punkte, float); R = np.asarray(radien, float)
+    for _ in range(runden):
+        Q = [P[0]]; S = [R[0]]
+        for i in range(len(P) - 1):
+            Q += [0.75*P[i] + 0.25*P[i+1], 0.25*P[i] + 0.75*P[i+1]]
+            S += [0.75*R[i] + 0.25*R[i+1], 0.25*R[i] + 0.75*R[i+1]]
+        Q.append(P[-1]); S.append(R[-1])
+        P, R = np.array(Q), np.array(S)
+    return [tuple(p) for p in P], list(R)
+
+def bogen_bahn(teile, schritt=1.0):
+    """Mittellinie aus Geraden ('g', p0, p1) und Kreisbögen ('b', mitte, radius, w0, w1 in Grad)."""
+    pts = []
+    for t in teile:
+        if t[0] == "g":
+            p0, p1 = np.array(t[1], float), np.array(t[2], float)
+            n = max(2, int(np.linalg.norm(p1 - p0)/schritt))
+            pts += [tuple(p0 + (p1 - p0)*k/n) for k in range(n + 1)]
+        else:
+            m, rr, w0, w1 = np.array(t[1], float), t[2], np.radians(t[3]), np.radians(t[4])
+            n = max(4, int(abs(w1 - w0)*rr/schritt))
+            pts += [tuple(m + rr*np.array([np.cos(w), np.sin(w)])) for w in np.linspace(w0, w1, n + 1)]
+    aus = [pts[0]]
+    for p in pts[1:]:
+        if np.hypot(p[0] - aus[-1][0], p[1] - aus[-1][1]) > 1e-6:
+            aus.append(p)
+    return aus
+
+def strich(punkte, radien, n=48, glatt=True):
+    """Verjüngter Strich: Hülle aufeinanderfolgender Kreise (Mittellinie vorher geglättet)."""
+    if glatt and len(punkte) > 2:
+        punkte, radien = glaetten(punkte, radien)
     teile = []
     for (p, r), (q, s) in zip(zip(punkte, radien), zip(punkte[1:], radien[1:])):
         teile.append(unary_union([Point(p).buffer(r, n), Point(q).buffer(s, n)]).convex_hull)
@@ -107,7 +140,7 @@ def leiste_profil():
     p = kehle(p, 1.0)                      # Kehlen in der Nut (Schmutz, Kerbwirkung)
     p = runde(p, 1.5)                      # Kanten oben an Lippe und Rücken
     # Standfläche (Druckbett) eckig lassen, sonst Überhang an der ersten Schicht
-    return unary_union([p, rechteck(0, RUECKEN_Y, RUECKEN_UNTEN, RUECKEN_UNTEN + 8)])
+    return unary_union([p, rechteck(0, RUECKEN_Y, RUECKEN_UNTEN, RUECKEN_UNTEN + 4)])
 
 def leiste(L=L_LEISTE):
     m = prisma(leiste_profil(), L)
@@ -124,7 +157,37 @@ def leiste(L=L_LEISTE):
         senk = Manifold.cylinder(SENK_D/2, 0, SENK_D/2, 48).translate((0, 0, RUECKEN_Y - SENK_D/2))
         werkz = (loch + senk).transform([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0]])
         m = m - werkz.translate((x, 0, SCHRAUBE_Z))
+    # Stiftloch (Tropfenform, Spitze oben) an beiden Stirnseiten: richtet Leiste an Leiste und hält die Endkappe
+    loch = prisma(tropfen(*STIFT_YZ, STIFT_LOCH_R), STIFT_TIEFE + 1)
+    m = m - loch.translate((-1, 0, 0)) - loch.translate((L - STIFT_TIEFE, 0, 0))
     return m
+    return m
+
+STIFT_YZ = (8.0, 11.0); STIFT_D = 4.0; STIFT_LOCH_R = 2.2; STIFT_TIEFE = 9.0
+
+def tropfen(y, z, r):
+    k = r/np.sqrt(2)
+    return unary_union([Point(y, z).buffer(r, 48), Polygon([(y - k, z + k), (y + k, z + k), (y, z + r*np.sqrt(2))])])
+
+def stift(laenge=17.0):
+    """Verbindungsstift Leiste-Leiste, stehend gedruckt (Achse = Druck-z). Alternativ Zylinderstift 4 × 16."""
+    s = Manifold.cylinder(laenge - 1.0, STIFT_D/2, STIFT_D/2, 48).translate((0, 0, 0.5))
+    s = s + Manifold.cylinder(0.5, STIFT_D/2 - 0.5, STIFT_D/2, 48) \
+          + Manifold.cylinder(0.5, STIFT_D/2, STIFT_D/2 - 0.5, 48).translate((0, 0, laenge - 0.5))
+    return s
+
+def endkappe():
+    """Kappe für das Leistenende, 3 mm, mit angedrucktem Stift. Gebrauchslage: links bei x = -3...0.
+    Das Teil ist ein reines x-Prisma: dasselbe Teil passt umgedreht auch rechts."""
+    umriss = unary_union([leiste_profil(), rechteck(LIPPE_Y[1] - 1, LIPPE_Y[1] + RIPPE_H, BODEN_Z[0], LIPPE_OBEN - 0.4)])
+    umriss = runde(umriss.buffer(0.8, 48), 1.5)
+    umriss = umriss.intersection(rechteck(0.2, 100, -100, 100))     # nichts hinter die Wandfläche
+    platte = modul_koerper(umriss, 3.0, 1.0).translate((-3.0, 0, 0))
+    pin = Manifold.cylinder(STIFT_TIEFE - 0.5, STIFT_D/2, STIFT_D/2, 48) + \
+          Manifold.cylinder(0.5, STIFT_D/2, STIFT_D/2 - 0.5, 48).translate((0, 0, STIFT_TIEFE - 0.5))
+    pin = pin.transform([[0, 0, 1, 0], [0, 1, 0, 0], [-1, 0, 0, 0]])          # Achse z -> +x
+    pin = pin.translate((-0.01, STIFT_YZ[0], STIFT_YZ[1] - (STIFT_LOCH_R - STIFT_D/2) + 0.05))
+    return platte + pin
 
 def OpType_add():
     from manifold3d import OpType
@@ -178,8 +241,12 @@ def schluessel_punkt():
     return modul(unary_union([arm, kugel]), breite_raster(1), 18, r_kante=1.0, kehle_r=4)
 
 def schluessel_bogen():
-    arm = strich([(22, 24), (34, 20), (46, 22), (52, 30), (52.5, 39)], [3.8, 3.2, 3.0, 3.0, 2.8])
-    kugel = Point(52, 41.5).buffer(3.8, 64)
+    # v3: echter Kreisbogen R 10 statt Polygonzug, Arm 9 mm am Ansatz -> 8 mm im Bogen (v2: 6 mm)
+    bahn = bogen_bahn([("g", (21, 21), (39, 21)), ("b", (39, 31), 10, -90, 0), ("g", (49, 31), (49, 38))])
+    s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(np.array(bahn), axis=0).T))])
+    radien = list(4.5 - 0.5*np.clip(s/s[-1]*1.6, 0, 1))          # 4,5 -> 4,0, ab Bogenmitte konstant
+    arm = strich(bahn, radien, glatt=False)
+    kugel = Point(49, 40).buffer(4.7, 64)
     return modul(unary_union([arm, kugel]), breite_raster(1), 14, r_kante=1.0, kehle_r=4)
 
 # Federriegel (Clip): Riegel öffnet nur nach innen/unten, oben sperrt die Nase
@@ -193,7 +260,6 @@ def schluessel_clip():
     # Riegel getrennt verrunden: eine gemeinsame Kehle würde die 0,8-mm-Spalte zuschmieren
     riegel_k = kehle(unary_union([rechteck(PLATTE_Y[1] - 3, PLATTE_Y[1], 30, 52), riegel]), 1.0)
     return modul(haken, breite_raster(2), 18, r_kante=0.5, kehle_r=3, runde_r=0.5, extra=riegel_k), haken, riegel
-    return modul(vorn, breite_raster(2), 18, r_kante=0.5, kehle_r=3, runde_r=0.5), haken, riegel
 
 def ablage():
     boden = rechteck(20, 100, 10, 14)
@@ -202,13 +268,25 @@ def ablage():
     vorn = kehle(unary_union([boden, lippe]), 3.0)
     return modul(unary_union([vorn, stuetze]), breite_raster(16), -10, r_kante=1.2, kehle_r=4)
 
+POSTFACH_N = 24          # 239 mm = eine ganze Leiste; innen 234 mm: DL und C5 quer, C4 hochkant
 def postfach():
     boden = rechteck(20, 54, -60, -56)
     wand = strich([(52, -58), (52, -14)], [2.0, 2.0])
     vorn = kehle(unary_union([boden, wand]), 4.0)
     fuss = rechteck(0.3, PLATTE_Y[0] + 0.5, -60, -53)       # Abstandsfuß zur Wand
     fuss = runde(fuss, 1.0)
-    return modul(vorn, breite_raster(18), -60, r_kante=1.2, kehle_r=4, extra=fuss)
+    b = breite_raster(POSTFACH_N)
+    m, p = modul(vorn, b, -60, r_kante=1.2, kehle_r=4, extra=fuss)
+    # Stirnwände: Briefe rutschen seitlich nicht heraus. Unten (Druckbett) flach,
+    # oben mit 45°-Giebel innen -> beim Drucken auf der Seite keine 26-mm-Brücke
+    d = 2.5
+    umriss = runde(rechteck(PLATTE_Y[1] - 2, 54, -60, -14), 2.0)
+    wand_l = modul_koerper(umriss, d, 0.8)
+    wand_r = modul_koerper(umriss, d, 0.8).translate((b - d, 0, 0))
+    yi0, yi1 = PLATTE_Y[1], 50.0; ym = (yi0 + yi1)/2; h = (yi1 - yi0)/2
+    giebel = Polygon([(b - d + 0.5, yi0 - 0.5), (b - d - h, ym), (b - d + 0.5, yi1 + 0.5)])   # (x,y)
+    giebel = prisma_z(giebel, -57, -14) ^ prisma(umriss, b)
+    return m + wand_l + wand_r + giebel, p
 
 def handyfach():
     boden = rechteck(20, 44, -40, -36)
@@ -217,7 +295,9 @@ def handyfach():
     m, p = modul(vorn, breite_raster(9), -40, r_kante=1.2, kehle_r=3)
     # Kabelschlitz durch den Boden, in x spitz (45°) -> ohne Stützen druckbar
     b = breite_raster(9); xc = b/2
-    schlitz = Polygon([(xc - 9, 31), (xc - 3, 26), (xc + 3, 26), (xc + 9, 31), (xc + 3, 36), (xc - 3, 36)])
+    # v3: Schlitz 30 × 14 mm, damit Stecker samt Knickschutz durch den Boden geht
+    # (v2: 18 × 10 – das Telefon hätte auf dem Stecker gestanden)
+    schlitz = Polygon([(xc - 15, 32), (xc - 8, 25), (xc + 8, 25), (xc + 15, 32), (xc + 8, 39), (xc - 8, 39)])
     m = m - prisma_z(schlitz, -45, -30)
     return m, p
 
