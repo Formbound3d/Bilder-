@@ -1,0 +1,50 @@
+[
+ {
+  "teil": "knoten_130",
+  "koerper": 1,
+  "volumen_cm3": 71.4,
+  "gewicht_g": 91,
+  "geschlossen": true,
+  "mass_mm": [
+   104.4,
+   154.9,
+   19.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ },
+ {
+  "teil": "knoten_50",
+  "koerper": 1,
+  "volumen_cm3": 89.5,
+  "gewicht_g": 114,
+  "geschlossen": true,
+  "mass_mm": [
+   136.5,
+   149.6,
+   19.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ },
+ {
+  "teil": "knoten_90",
+  "koerper": 1,
+  "volumen_cm3": 80.6,
+  "gewicht_g": 102,
+  "geschlossen": true,
+  "mass_mm": [
+   121.0,
+   121.0,
+   19.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ }
+]
