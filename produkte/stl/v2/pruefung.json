@@ -1,0 +1,281 @@
+{
+ "leiste": {
+  "teil": "leiste",
+  "koerper": 1,
+  "volumen_cm3": 141.9,
+  "gewicht_g": 180,
+  "geschlossen": true,
+  "mass_mm": [
+   240.0,
+   20.8,
+   68.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 12.4,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 1.3
+ },
+ "kleiderhaken": {
+  "teil": "kleiderhaken",
+  "koerper": 1,
+  "volumen_cm3": 21.0,
+  "gewicht_g": 27,
+  "geschlossen": true,
+  "mass_mm": [
+   62.4,
+   44.1,
+   19.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ },
+ "doppelhaken": {
+  "teil": "doppelhaken",
+  "koerper": 1,
+  "volumen_cm3": 30.3,
+  "gewicht_g": 39,
+  "geschlossen": true,
+  "mass_mm": [
+   75.8,
+   53.1,
+   19.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ },
+ "schluessel_punkt": {
+  "teil": "schluessel_punkt",
+  "koerper": 1,
+  "volumen_cm3": 5.2,
+  "gewicht_g": 7,
+  "geschlossen": true,
+  "mass_mm": [
+   42.5,
+   34.0,
+   9.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ },
+ "schluessel_bogen": {
+  "teil": "schluessel_bogen",
+  "koerper": 1,
+  "volumen_cm3": 6.3,
+  "gewicht_g": 8,
+  "geschlossen": true,
+  "mass_mm": [
+   50.8,
+   38.0,
+   9.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ },
+ "schluessel_clip": {
+  "teil": "schluessel_clip",
+  "koerper": 1,
+  "volumen_cm3": 13.7,
+  "gewicht_g": 17,
+  "geschlossen": true,
+  "mass_mm": [
+   48.0,
+   34.0,
+   19.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ },
+ "ablage": {
+  "teil": "ablage",
+  "koerper": 1,
+  "volumen_cm3": 165.0,
+  "gewicht_g": 210,
+  "geschlossen": true,
+  "mass_mm": [
+   95.0,
+   62.0,
+   159.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ },
+ "postfach": {
+  "teil": "postfach",
+  "koerper": 1,
+  "volumen_cm3": 207.2,
+  "gewicht_g": 263,
+  "geschlossen": true,
+  "mass_mm": [
+   53.7,
+   112.0,
+   179.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ },
+ "handyfach": {
+  "teil": "handyfach",
+  "koerper": 1,
+  "volumen_cm3": 74.6,
+  "gewicht_g": 95,
+  "geschlossen": true,
+  "mass_mm": [
+   39.0,
+   92.0,
+   89.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ },
+ "buegel": {
+  "teil": "buegel",
+  "koerper": 1,
+  "volumen_cm3": 40.7,
+  "gewicht_g": 52,
+  "geschlossen": true,
+  "mass_mm": [
+   64.2,
+   42.0,
+   39.0
+  ],
+  "passt_bett": true,
+  "ueberhang_mm2": 0.0,
+  "schwebende_inseln": 0,
+  "groesste_freie_flaeche_mm": 0.0
+ },
+ "montage": {
+  "kleiderhaken": {
+   "x0": 110.5,
+   "kollision_beim_einsetzen": [],
+   "aufgesetzt_bei_minus1mm": 0.003,
+   "ruhelage_vorn_1mm_frei": true,
+   "zunge_stoesst_bei_1_6mm": true,
+   "seitlich_geschoben_ueberlappung_mm3": [
+    41.28,
+    0.0,
+    0.0,
+    34.99
+   ]
+  },
+  "doppelhaken": {
+   "x0": 110.5,
+   "kollision_beim_einsetzen": [],
+   "aufgesetzt_bei_minus1mm": 0.003,
+   "ruhelage_vorn_1mm_frei": true,
+   "zunge_stoesst_bei_1_6mm": true,
+   "seitlich_geschoben_ueberlappung_mm3": [
+    41.28,
+    0.0,
+    0.0,
+    34.99
+   ]
+  },
+  "schluessel_punkt": {
+   "x0": 110.5,
+   "kollision_beim_einsetzen": [],
+   "aufgesetzt_bei_minus1mm": 0.0,
+   "ruhelage_vorn_1mm_frei": false,
+   "zunge_stoesst_bei_1_6mm": true,
+   "seitlich_geschoben_ueberlappung_mm3": [
+    19.74,
+    0.01,
+    0.01,
+    17.31
+   ]
+  },
+  "schluessel_bogen": {
+   "x0": 110.5,
+   "kollision_beim_einsetzen": [],
+   "aufgesetzt_bei_minus1mm": 0.001,
+   "ruhelage_vorn_1mm_frei": false,
+   "zunge_stoesst_bei_1_6mm": true,
+   "seitlich_geschoben_ueberlappung_mm3": [
+    21.02,
+    0.01,
+    0.01,
+    18.4
+   ]
+  },
+  "schluessel_clip": {
+   "x0": 110.5,
+   "kollision_beim_einsetzen": [],
+   "aufgesetzt_bei_minus1mm": 0.0,
+   "ruhelage_vorn_1mm_frei": false,
+   "zunge_stoesst_bei_1_6mm": true,
+   "seitlich_geschoben_ueberlappung_mm3": [
+    41.57,
+    0.39,
+    0.39,
+    41.39
+   ]
+  },
+  "ablage": {
+   "x0": 40.5,
+   "kollision_beim_einsetzen": [],
+   "aufgesetzt_bei_minus1mm": 0.002,
+   "ruhelage_vorn_1mm_frei": true,
+   "zunge_stoesst_bei_1_6mm": true,
+   "seitlich_geschoben_ueberlappung_mm3": [
+    346.08,
+    0.0,
+    0.0,
+    341.81
+   ]
+  },
+  "postfach": {
+   "x0": 30.5,
+   "kollision_beim_einsetzen": [],
+   "aufgesetzt_bei_minus1mm": 0.002,
+   "ruhelage_vorn_1mm_frei": true,
+   "zunge_stoesst_bei_1_6mm": true,
+   "seitlich_geschoben_ueberlappung_mm3": [
+    401.12,
+    0.0,
+    0.0,
+    396.72
+   ]
+  },
+  "handyfach": {
+   "x0": 70.5,
+   "kollision_beim_einsetzen": [],
+   "aufgesetzt_bei_minus1mm": 0.001,
+   "ruhelage_vorn_1mm_frei": true,
+   "zunge_stoesst_bei_1_6mm": true,
+   "seitlich_geschoben_ueberlappung_mm3": [
+    194.09,
+    0.0,
+    0.0,
+    189.82
+   ]
+  },
+  "buegel": {
+   "x0": 100.5,
+   "kollision_beim_einsetzen": [],
+   "aufgesetzt_bei_minus1mm": 0.007,
+   "ruhelage_vorn_1mm_frei": true,
+   "zunge_stoesst_bei_1_6mm": true,
+   "seitlich_geschoben_ueberlappung_mm3": [
+    84.71,
+    0.0,
+    0.0,
+    78.41
+   ]
+  }
+ }
+}

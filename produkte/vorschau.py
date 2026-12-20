@@ -11,6 +11,9 @@ def _kamera(elev, azim):
     oben = np.cross(rechts, blick)
     return blick, rechts, oben
 
+LETZTE = {}
+KANTE_COS = np.cos(np.radians(38))
+
 def render(objekte, datei, elev=25, azim=60, groesse=(1600, 1000), hintergrund="#F3F2EE", rand=0.08, ss=2):
     W, H = groesse[0]*ss, groesse[1]*ss
     blick, rechts, oben = _kamera(elev, azim)
@@ -22,7 +25,7 @@ def render(objekte, datei, elev=25, azim=60, groesse=(1600, 1000), hintergrund="
         hell = 0.42 + 0.58*np.clip(n @ licht, 0, 1) + 0.12*np.clip(-(n @ blick), 0, 1)
         c = np.clip(np.array(to_rgb(farbe))[None]*hell[:, None], 0, 1)
         tris.append(t.triangles); cols.append(c); nids.append(np.full(len(n), k))
-        nids[-1] = np.stack([nids[-1], np.round(n[:, 0]*8), np.round(n[:, 1]*8), np.round(n[:, 2]*8)], 1)
+        nids[-1] = np.stack([nids[-1], n[:, 0], n[:, 1], n[:, 2]], 1)
     tris = np.concatenate(tris); cols = np.concatenate(cols); nids = np.concatenate(nids)
     P = np.stack([tris @ rechts, tris @ oben, tris @ blick], -1)  # (n,3,3)
     lo = P[..., :2].reshape(-1, 2).min(0); hi = P[..., :2].reshape(-1, 2).max(0)
@@ -49,6 +52,7 @@ def render(objekte, datei, elev=25, azim=60, groesse=(1600, 1000), hintergrund="
         sub[neu] = zz[neu]
         bild[y0:y1+1, x0:x1+1][neu] = cols[i]
         idbuf[y0:y1+1, x0:x1+1][neu] = i
+    LETZTE.update(skala=skala, mitte=mitte, W=W, H=H, rechts=rechts, oben=oben, blick=blick, zbuf=zbuf.copy(), idbuf=idbuf.copy(), ntri=[len(t) for t in tris] if False else None)
     leer = ~np.isfinite(zbuf)
     bild[leer] = to_rgb(hintergrund)
     # Kanten: Wechsel von Objekt/Flächenrichtung oder Tiefensprung
@@ -58,7 +62,8 @@ def render(objekte, datei, elev=25, azim=60, groesse=(1600, 1000), hintergrund="
     for dy, dx in ((0, 1), (1, 0)):
         a = nk[:H-dy, :W-dx]; b = nk[dy:, dx:]
         za = zbuf[:H-dy, :W-dx]; zb = zbuf[dy:, dx:]
-        diff = (np.abs(a-b).sum(-1) > 0) | (np.abs(np.nan_to_num(za-zb, posinf=1e9, neginf=1e9)) > 2.0/skala*3)
+        dot = (a[..., 1:]*b[..., 1:]).sum(-1)
+        diff = (a[..., 0] != b[..., 0]) | (dot < KANTE_COS) | (np.abs(np.nan_to_num(za-zb, posinf=1e9, neginf=1e9)) > 2.0/skala*3)
         diff &= ~(leer[:H-dy, :W-dx] & leer[dy:, dx:])
         kante[:H-dy, :W-dx] |= diff
     kante = np.array(Image.fromarray((kante*255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
